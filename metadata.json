@@ -1,0 +1,6 @@
+{
+  "name": "WILD ISLAND: LOST",
+  "description": "A 3D online multiplayer survival horror game set across a connected tropical island and frozen mountain frontier, supporting up to 16 real players via an authoritative Socket.IO server with Firebase accounts and persistent saves.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

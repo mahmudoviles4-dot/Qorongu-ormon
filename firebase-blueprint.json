@@ -1,0 +1,62 @@
+{
+  "entities": {
+    "PlayerProfile": {
+      "title": "PlayerProfile",
+      "description": "Persistent player account profile, character customization, inventory, survival statistics, settings, and discovered story clues.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nickname": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 24,
+          "pattern": "^[\\w\\s\\-'.]{1,24}$"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "appearance": {
+          "type": "object"
+        },
+        "inventory": {
+          "type": "array"
+        },
+        "stats": {
+          "type": "object"
+        },
+        "settings": {
+          "type": "object"
+        },
+        "lastRoomCode": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "cluesFound": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "nickname", "appearance", "inventory", "stats", "settings", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": {
+      "schema": {
+        "$ref": "#/entities/PlayerProfile"
+      },
+      "description": "Private player profile and saved survival state owned exclusively by the signed-in user."
+    }
+  }
+}

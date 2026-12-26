@@ -1,0 +1,63 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Default deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidPlayerProfile(data) {
+      return data.keys().hasAll(['uid', 'nickname', 'appearance', 'inventory', 'stats', 'settings', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'nickname', 'photoURL', 'appearance', 'inventory', 'stats', 'settings', 'lastRoomCode', 'cluesFound', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == request.auth.uid && data.uid.size() <= 128
+        && data.nickname is string && data.nickname.size() >= 1 && data.nickname.size() <= 24
+        && (!('photoURL' in data) || (data.photoURL is string && data.photoURL.size() <= 300))
+        && (!('lastRoomCode' in data) || (data.lastRoomCode is string && data.lastRoomCode.size() <= 8))
+        && data.appearance is map
+        && data.stats is map
+        && data.settings is map
+        && data.inventory is list && data.inventory.size() <= 48
+        && (!('cluesFound' in data) || (data.cluesFound is list && data.cluesFound.size() <= 20));
+    }
+
+    match /profiles/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+      allow create: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPlayerProfile(incoming())
+        && incoming().updatedAt == request.time
+        && (!('createdAt' in incoming()) || incoming().createdAt == request.time);
+      allow update: if isVerified()
+        && isValidId(userId)
+        && request.auth.uid == userId
+        && isValidPlayerProfile(incoming())
+        && incoming().uid == existing().uid
+        && (!('createdAt' in existing()) || incoming().createdAt == existing().createdAt)
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nickname', 'photoURL', 'appearance', 'inventory', 'stats', 'settings', 'lastRoomCode', 'cluesFound', 'updatedAt']);
+      allow delete: if isVerified() && isValidId(userId) && request.auth.uid == userId;
+    }
+  }
+}
